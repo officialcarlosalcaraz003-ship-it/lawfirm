@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "settings": {
+      "title": "Firm Settings",
+      "description": "Configuration for the firm's administrative data and assets",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string" },
+        "heroImage": { "type": "string" },
+        "homeAboutImage": { "type": "string" },
+        "aboutMainImage": { "type": "string" },
+        "practiceAreasMainImage": { "type": "string" },
+        "contactMainImage": { "type": "string" }
+      }
+    },
+    "inquiries": {
+      "title": "Inquiry",
+      "description": "Incoming client inquiry from the contact form",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "completed"] },
+        "createdAt": { "type": "string" },
+        "source": { "type": "string" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt", "source"]
+    },
+    "lawyers": {
+      "title": "Lawyer Profile",
+      "description": "Professional profile of a firm lawyer",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "title": { "type": "string" },
+        "photo": { "type": "string" },
+        "bio": { "type": "string" },
+        "practiceAreas": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "title", "photo", "bio", "practiceAreas", "createdAt"]
+    }
+  },
+  "firestore": {
+    "settings/contact": {
+      "schema": "settings",
+      "description": "Contact information for the law firm"
+    },
+    "settings/assets": {
+      "schema": "settings",
+      "description": "Visual identity assets for the firm"
+    },
+    "inquiries/{inquiryId}": {
+      "schema": "inquiries",
+      "description": "Client inquiry records"
+    },
+    "lawyers/{lawyerId}": {
+      "schema": "lawyers",
+      "description": "Firm lawyer profile records"
+    }
+  }
+}

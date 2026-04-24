@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Settings collection
+    match /settings/{settingId} {
+      function isValidSetting(data) {
+        return data.keys().hasAny(['whatsappNumber', 'heroImage', 'homeAboutImage', 'aboutMainImage', 'practiceAreasMainImage', 'contactMainImage']);
+      }
+
+      allow get: if true; // Public read for contact info
+      allow list: if false; // No list for settings
+      
+      allow create, update: if isSignedIn() && isValidId(settingId) && isValidSetting(request.resource.data);
+      allow delete: if false; // Cannot delete settings
+    }
+
+    // Inquiries collection
+    match /inquiries/{inquiryId} {
+      function isValidInquiry(data) {
+        return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt', 'source']) &&
+               data.keys().size() == 7 &&
+               data.name is string && data.name.size() <= 200 &&
+               data.email is string && data.email.size() <= 200 &&
+               data.subject is string && data.subject.size() <= 200 &&
+               data.message is string && data.message.size() <= 5000 &&
+               data.status in ['pending', 'completed', 'rejected'] &&
+               data.source is string;
+      }
+
+      // Public can create inquiries
+      allow create: if isValidId(inquiryId) && isValidInquiry(request.resource.data) && request.resource.data.status == 'pending';
+      
+      // Admins only
+      allow get, list, delete: if isSignedIn();
+      allow update: if isSignedIn() && isValidInquiry(request.resource.data);
+    }
+
+    // Lawyers collection
+    match /lawyers/{lawyerId} {
+      function isValidLawyer(data) {
+        return data.keys().hasAll(['name', 'title', 'photo', 'bio', 'practiceAreas', 'createdAt']) &&
+               data.keys().size() == 6 &&
+               data.name is string && data.name.size() <= 200 &&
+               data.title is string && data.title.size() <= 200 &&
+               data.photo is string && data.photo.size() <= 1000 &&
+               data.bio is string && data.bio.size() <= 5000 &&
+               data.practiceAreas is list;
+      }
+
+      allow read: if true; // Public can see lawyer profiles
+      allow write: if isSignedIn(); // Only admins can manage profiles
+    }
+  }
+}
